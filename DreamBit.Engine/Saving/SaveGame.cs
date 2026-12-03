@@ -57,37 +57,49 @@ namespace DreamBit.Engine.Saving
 
         // ---- persistência ----
 
-        /// <summary>Grava no arquivo (padrão <see cref="DefaultPath"/>).</summary>
+        /// <summary>Grava no arquivo (padrão <see cref="DefaultPath"/>). Escreve num temporário ao lado e só então troca
+        /// pelo save antigo: uma queda no meio da gravação deixa o save anterior inteiro.</summary>
         public static void Save(string? path = null)
         {
             path ??= DefaultPath;
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-                Directory.CreateDirectory(dir);
-            File.WriteAllText(path, JsonSerializer.Serialize(_data));
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
+            var temporary = path + ".tmp";
+            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, _data);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, path, overwrite: true);
         }
 
-        /// <summary>Carrega do arquivo, substituindo o estado atual. Retorna false se não existir.</summary>
+        /// <summary>Carrega do arquivo, substituindo o estado atual. Retorna false (sem mexer no estado) se o arquivo não
+        /// existir ou não puder ser lido.</summary>
         public static bool Load(string? path = null)
         {
-            path ??= DefaultPath;
-            if (!File.Exists(path))
+            var loaded = Peek(path ?? DefaultPath);
+            if (loaded == null)
                 return false;
-
-            var loaded = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path));
             _data.Clear();
-            if (loaded != null)
-                foreach (var kv in loaded)
-                    _data[kv.Key] = kv.Value;
+            foreach (var entry in loaded)
+                _data[entry.Key] = entry.Value;
             return true;
         }
 
-        /// <summary>Lê um arquivo de save sem alterar o estado atual (null se não existir/for inválido).</summary>
+        /// <summary>Lê um arquivo de save sem alterar o estado atual (null se não existir ou não puder ser lido).</summary>
         public static IReadOnlyDictionary<string, string>? Peek(string path)
         {
-            if (!File.Exists(path)) return null;
-            try { return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)); }
-            catch (JsonException) { return null; }
+            if (!File.Exists(path))
+                return null;
+            try
+            {
+                return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path));
+            }
+            catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
         }
 
         /// <summary>True se existe um arquivo de save no caminho informado (ou no padrão).</summary>

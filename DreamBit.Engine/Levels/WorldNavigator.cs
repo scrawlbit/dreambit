@@ -159,11 +159,12 @@ namespace DreamBit.Engine.Levels
             return string.IsNullOrEmpty(scene) ? null : scene;
         }
 
-        public static bool Exists(int slot) => File.Exists(PathFor(slot));
+        /// <summary>True se o slot tem um save legível (um arquivo corrompido conta como slot vazio).</summary>
+        public static bool Exists(int slot) => SaveGame.Peek(PathFor(slot)) != null;
 
         public static void Delete(int slot)
         {
-            if (Exists(slot)) File.Delete(PathFor(slot));
+            if (File.Exists(PathFor(slot))) File.Delete(PathFor(slot));
         }
 
         /// <summary>Lê o resumo dos slots existentes (sem alterar o estado atual).</summary>

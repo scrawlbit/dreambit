@@ -200,6 +200,36 @@ namespace DreamBit.Engine.Tests
         }
 
         [Fact]
+        public void SaveSlots_SaveCorrompidoContaComoSlotVazio()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "dbsaves_" + System.Guid.NewGuid().ToString("N"));
+            SaveGame.Folder = dir;
+            try
+            {
+                SaveSlots.NewGame(1);
+                WorldState.SetFlag("chefe1");
+                SaveSlots.Save(1, "Bosque_01.dbscene", "fogueira");
+                Assert.False(File.Exists(SaveSlots.PathFor(1) + ".tmp"));
+
+                File.WriteAllText(SaveSlots.PathFor(1), "{\"scene\": \"Bosq");
+                Assert.False(SaveSlots.Exists(1));
+                Assert.Null(SaveSlots.Load(1));
+                Assert.True(WorldState.HasFlag("chefe1"));   // a falha não apaga o estado em memória
+                Assert.Empty(SaveSlots.List());
+
+                SaveSlots.Delete(1);
+                Assert.False(File.Exists(SaveSlots.PathFor(1)));
+            }
+            finally
+            {
+                SaveGame.Folder = null!;
+                WorldNavigator.PendingSpawn = null;
+                SaveGame.Clear();
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
         public void MapRoom_DescobreAoVisitar()
         {
             WorldState.Reset();
