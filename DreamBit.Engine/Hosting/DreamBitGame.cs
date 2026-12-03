@@ -1,5 +1,7 @@
 using DreamBit.Engine.Elements;
+using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace DreamBit.Engine.Hosting
 {
@@ -78,6 +80,33 @@ namespace DreamBit.Engine.Hosting
                 _graphics.PreferredBackBufferHeight = _settings.WindowHeight;
             }
             _graphics.ApplyChanges();
+        }
+
+        /// <summary>Tamanho da janela fora da tela cheia.</summary>
+        public Point WindowSize => new(_settings.WindowWidth, _settings.WindowHeight);
+
+        /// <summary>Resolução do monitor em que o jogo está.</summary>
+        public Point DisplaySize
+        {
+            get
+            {
+                var mode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+                return new Point(mode.Width, mode.Height);
+            }
+        }
+
+        /// <summary>Muda o tamanho da janela (vale já, se o jogo está em janela; na tela cheia, ao sair dela).</summary>
+        public void SetWindowSize(Point size)
+        {
+            _settings.WindowWidth = size.X;
+            _settings.WindowHeight = size.Y;
+            if (_graphics.IsFullScreen)
+                return;
+            _graphics.PreferredBackBufferWidth = size.X;
+            _graphics.PreferredBackBufferHeight = size.Y;
+            _graphics.ApplyChanges();
+            var display = DisplaySize;
+            Window.Position = new Point(Math.Max(0, (display.X - size.X) / 2), Math.Max(0, (display.Y - size.Y) / 2));
         }
 
         protected override void LoadContent()
