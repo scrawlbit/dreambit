@@ -59,5 +59,26 @@ namespace DreamBit.Engine.Physics
 
             return best;
         }
+
+        /// <summary>
+        /// Superfície de ledge mais perto dos pés (<paramref name="feetY"/>) na coluna X, até <paramref name="reach"/>
+        /// px acima ou abaixo, ou NaN. Usado para andar em ledges inclinadas sem precisar cair nelas.
+        /// </summary>
+        public static float FindNearest(IEnumerable<Ledge> ledges, float x, float feetY, float reach)
+        {
+            float best = float.NaN;
+
+            foreach (var ledge in ledges)
+            {
+                float surface = SurfaceYAt(ledge, x);
+                if (float.IsNaN(surface) || Math.Abs(surface - feetY) > reach)
+                    continue;
+
+                if (float.IsNaN(best) || Math.Abs(surface - feetY) < Math.Abs(best - feetY))
+                    best = surface;
+            }
+
+            return best;
+        }
     }
 }

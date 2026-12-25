@@ -65,6 +65,7 @@ namespace DreamBit.Engine.Components
         private float _coyoteTime = 0.1f;
         private float _jumpBufferTime = 0.12f;
         private float _jumpCutMultiplier = 0.5f;
+        private float _ledgeStepHeight;       // 0 = só pousa na ledge caindo (comportamento antigo)
 
         // ---- habilidades ----
         private MovementAbilities _abilities = MovementAbilities.DropThrough | MovementAbilities.Crouch;
@@ -191,6 +192,13 @@ namespace DreamBit.Engine.Components
 
         /// <summary>Multiplicador da subida ao soltar o pulo (altura variável; 1 = desligado).</summary>
         public float JumpCutMultiplier { get => _jumpCutMultiplier; set => Set(ref _jumpCutMultiplier, Math.Clamp(value, 0f, 1f)); }
+
+        /// <summary>
+        /// Chão orgânico: altura (px) que os pés acompanham uma ledge inclinada andando, para cima ou para baixo,
+        /// e sobem do chão sólido para uma ledge que começa no nível dos pés. 0 (padrão) = desligado: a ledge só
+        /// segura quem cai nela, e o chão continua sendo a caixa reta.
+        /// </summary>
+        public float LedgeStepHeight { get => _ledgeStepHeight; set => Set(ref _ledgeStepHeight, Math.Max(0f, value)); }
 
         /// <summary>Habilidades liberadas.</summary>
         public MovementAbilities Abilities { get => _abilities; set => Set(ref _abilities, value); }
@@ -547,6 +555,21 @@ namespace DreamBit.Engine.Components
                     _velocity.Y = 0f;
                     _grounded = true;
                     _groundIsOneWay = true;
+                }
+            }
+
+            // Ledges inclinadas (opcional): andando, os pés seguem a superfície em vez de cair dela ou atravessá-la.
+            if (scene != null && _ledgeStepHeight > 0f && wasGrounded && !_jumping && _velocity.Y >= 0f && _dropThrough <= 0f)
+            {
+                float feet = newY + halfH;
+                float surface = LedgePhysics.FindNearest(scene.Ledges, x, feet, _ledgeStepHeight);
+                if (!float.IsNaN(surface) && (!_grounded || surface < feet - 0.01f))
+                {
+                    newY = surface - halfH;
+                    _velocity.Y = 0f;
+                    _grounded = true;
+                    _groundIsOneWay = true;
+                    _ground = null;
                 }
             }
 

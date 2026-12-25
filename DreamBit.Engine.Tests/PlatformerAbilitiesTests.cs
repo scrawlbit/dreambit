@@ -213,6 +213,53 @@ namespace DreamBit.Engine.Tests
             Assert.True(caixa.Transform.Position.X > antes + 10f);
         }
 
+        private static void Rampa(World w)
+        {
+            // sobe do chão (y = 80) até y = 20 entre x = 100 e x = 400, platô até 700, desce de volta até 1000
+            var ledge = new Ledge { Name = "Rampa", OneWay = true };
+            ledge.SetPoints(new[] { new Vector2(100, 80), new Vector2(400, 20), new Vector2(700, 20), new Vector2(1000, 80) });
+            w.Scene.AddLedge(ledge);
+        }
+
+        [Fact]
+        public void LedgeStepHeight_AndandoSobeEDesceARampa()
+        {
+            var w = new World();
+            w.Pc.LedgeStepHeight = 16f;
+            Rampa(w);
+            w.Step(5);
+            w.In.Set("MoveRight", true);
+            float maisAlto = float.MaxValue;
+            for (int i = 0; i < 600 && w.Pos.X < 1100; i++)
+            {
+                w.Step();
+                if (w.Pos.X > 150 && w.Pos.X < 950)
+                {
+                    float rampa = w.Pos.X < 400 ? 80 - (w.Pos.X - 100) * 0.2f : w.Pos.X < 700 ? 20 : 20 + (w.Pos.X - 700) * 0.2f;
+                    Assert.Equal(rampa - 24f, w.Pos.Y, 1);
+                    Assert.True(w.Pc.Grounded, $"no ar em x={w.Pos.X} y={w.Pos.Y}");
+                }
+                maisAlto = System.Math.Min(maisAlto, w.Pos.Y);
+            }
+            Assert.True(w.Pos.X > 1000, $"parou em x={w.Pos.X}");
+            Assert.Equal(-4f, maisAlto, 1);      // pés no platô (y = 20)
+            Assert.Equal(56f, w.Pos.Y, 1);       // de volta ao chão sólido
+        }
+
+        [Fact]
+        public void LedgeStepHeight_Desligado_AndaRetoPorBaixoDaRampa()
+        {
+            var w = new World();
+            Rampa(w);
+            w.Step(5);
+            w.In.Set("MoveRight", true);
+            for (int i = 0; i < 600 && w.Pos.X < 1100; i++)
+            {
+                w.Step();
+                Assert.Equal(56f, w.Pos.Y, 1);
+            }
+        }
+
         [Fact]
         public void BaixoMaisPulo_AtravessaLedge()
         {

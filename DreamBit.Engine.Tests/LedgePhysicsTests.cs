@@ -47,5 +47,21 @@ namespace DreamBit.Engine.Tests
             // fora do span em X: não pousa
             Assert.True(float.IsNaN(LedgePhysics.FindLanding(ledges, 200, -5, 5)));
         }
+
+        [Fact]
+        public void FindNearest_PegaASuperficieMaisPertoDosPesDentroDoAlcance()
+        {
+            var rampa = new Ledge();
+            rampa.SetPoints(new[] { new Vector2(0, 0), new Vector2(100, -50) });
+            var ledges = new[] { rampa, Flat() };
+
+            // em x=20 a rampa está em -10 e a plana em 0: pés em -8 ficam com a rampa
+            Assert.Equal(-10f, LedgePhysics.FindNearest(ledges, 20, -8, 12), 0.01f);
+            // pés em 3: a plana (0) é a mais perto
+            Assert.Equal(0f, LedgePhysics.FindNearest(ledges, 20, 3, 12), 0.01f);
+            // nada dentro do alcance
+            Assert.True(float.IsNaN(LedgePhysics.FindNearest(new[] { rampa }, 80, 0, 12)));
+            Assert.True(float.IsNaN(LedgePhysics.FindNearest(ledges, 300, 0, 12)));
+        }
     }
 }
